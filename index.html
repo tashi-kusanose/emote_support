@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>エモート作成用</title>
+    <style>
+        :root {
+            --primary-color: #06c755; /* LINE風のグリーン */
+            --secondary-color: #4a90e2; /* テキスト用ブルー */
+            --bg-color: #f4f5f7;
+            --box-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --modal-overlay: rgba(0, 0, 0, 0.5);
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1.main-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        
+        /* 画面切り替え管理 */
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .screen.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* トップ画面のメニューボタン */
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+        .menu-btn {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .menu-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .btn-line { background-color: var(--primary-color); }
+        .btn-text { background-color: var(--secondary-color); }
+
+        /* 共通ヘッダー（ツール画面用） */
+        .tool-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+        .btn-back {
+            background-color: #666;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+        .btn-back:hover { background-color: #444; }
+        .tool-title {
+            margin: 0;
+            font-size: 1.5em;
+            color: #333;
+        }
+        .btn-help {
+            background-color: transparent;
+            color: #666;
+            border: 2px solid #bbb;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .btn-help:hover {
+            background-color: #f0f0f0;
+            border-color: #999;
+            color: #333;
+        }
+
+        /* エモート一覧グリッド（LINE用） */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .emote-card {
+            background-color: var(--box-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            min-width: 0;
+            position: relative;
+        }
+        .emote-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+        .emote-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 1em;
+            color: var(--primary-color);
+        }
+        .emote-card p {
+            margin: 0;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: #333;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .color-badge {
+            display: none;
+            position: absolute;
+            top: -5px; right: -5px;
+            background-color: #ff9800;
+            color: white;
+            font-size: 0.7em;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        /* フォーム系要素 */
+        .form-group {
+            background-color: var(--box-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        label:first-child { margin-top: 0; }
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: inherit;
+            font-size: 1em;
+        }
+        textarea { resize: vertical; height: 80px; }
+        .tall-textarea { height: 120px; }
+
+        /* ラジオボタン用コンテナ */
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #eee;
+            flex-wrap: wrap;
+        }
+        .radio-label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            margin-top: 0;
+            cursor: pointer;
+        }
+        .radio-label input {
+            width: auto;
+            margin-right: 8px;
+            margin-top: 0;
+        }
+
+        /* モーダル共通設定 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--modal-overlay);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: var(--box-bg);
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 10px;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .btn-cancel, .btn-save, .btn-close {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-cancel { background-color: #ddd; color: #333; }
+        .btn-save { background-color: var(--primary-color); color: white; }
+        .btn-close { background-color: #333; color: white; }
+
+        /* 使い方リスト */
+        .help-list {
+            line-height: 1.6;
+            font-size: 0.95em;
+            color: #333;
+            padding-left: 20px;
+        }
+        .help-list li {
+            margin-bottom: 15px;
+        }
+
+        /* 共通ボタン・出力エリア */
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .btn-generate {
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .btn-gen-line { background-color: var(--primary-color); }
+        .btn-gen-line:hover { background-color: #05a044; }
+        .btn-gen-text { background-color: var(--secondary-color); }
+        .btn-gen-text:hover { background-color: #357abd; }
+
+        .output-area {
+            background-color: var(--box-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .output-area textarea {
+            height: 250px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        .copy-btn {
+            background-color: #333;
+            color: white;
+            border: none;
+            margin-top: 10px;
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background-color: #555; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 class="main-title">エモート作成用</h1>
+
+    <div id="home-screen" class="screen active">
+        <div class="menu-buttons">
+            <button class="menu-btn btn-line" onclick="switchScreen('line-stamp-screen')">LINEスタンプ風</button>
+            <button class="menu-btn btn-text" onclick="switchScreen('text-logo-screen')">テキストのみ (3Dロゴ)</button>
+        </div>
+    </div>
+
+    <div id="line-stamp-screen" class="screen">
+        <div class="tool-header">
+            <div class="header-left">
+                <button class="btn-back" onclick="switchScreen('home-screen')">◀ 戻る</button>
+                <h2 class="tool-title" style="color: var(--primary-color);">LINEスタンプ風</h2>
+            </div>
+            <button class="btn-help" onclick="openHelp('line')">？ 使い方</button>
+        </div>
+        
+        <div class="form-group">
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label>スタンプの個数:</label>
+                    <select id="emote-count" onchange="updateEmoteCount()">
+                        <option value="1">1個</option>
+                        <option value="2">2個</option>
+                        <option value="3">3個</option>
+                        <option value="4">4個</option>
+                        <option value="5">5個</option>
+                        <option value="6">6個</option>
+                        <option value="7">7個</option>
+                        <option value="8">8個</option>
+                        <option value="9" selected>9個</option>
+                    </select>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label>キャラの質感（画風）:</label>
+                    <select id="emote-style" onchange="generateLinePrompt()">
+                        <option value="2Dアニメ調のフラットなイラストスタイル">2D（アニメ風・フラット）</option>
+                        <option value="立体的でリッチな3D CGスタイル（ピクサーやフィギュアのような質感）">3D（CG・フィギュア風）</option>
+                    </select>
+                </div>
+            </div>
+
+            <label style="margin-top: 15px;">文字色の設定方法:</label>
+            <div class="radio-group">
+                <label class="radio-label">
+                    <input type="radio" name="color-mode" value="all" checked onchange="toggleColorMode()"> まとめて設定（全共通）
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="color-mode" value="individual" onchange="toggleColorMode()"> 個別に設定
+                </label>
+            </div>
+            
+            <div id="global-color-settings" style="margin-top: 15px;">
+                <label>共通の文字色指定:</label>
+                <input type="text" id="global-color" value="感情や演出に合わせたポップな色" placeholder="例: 白フチのピンク、カラフル、パステルカラーなど" oninput="generateLinePrompt()">
+            </div>
+        </div>
+
+        <p style="font-size: 0.9em; color: #666; text-align: center;">各エモートをタップして設定を編集し、プロンプトを生成してください。</p>
+
+        <div class="grid-container" id="emote-grid"></div>
+
+        <div class="controls">
+            <button class="btn-generate btn-gen-line" onclick="generateLinePrompt()">プロンプトを生成 👇</button>
+        </div>
+
+        <div class="output-area">
+            <textarea id="output-line" readonly placeholder="ここにプロンプトが生成されます..."></textarea>
+            <div style="text-align: center;">
+                <button class="copy-btn" onclick="copyToClipboard('output-line')">コピーする</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="text-logo-screen" class="screen">
+        <div class="tool-header">
+            <div class="header-left">
+                <button class="btn-back" onclick="switchScreen('home-screen')">◀ 戻る</button>
+                <h2 class="tool-title" style="color: var(--secondary-color);">テキストのみ (3Dロゴ)</h2>
+            </div>
+            <button class="btn-help" onclick="openHelp('text')">？ 使い方</button>
+        </div>
+        <p style="font-size: 0.9em; color: #666; text-align: center;">添付した物体の質感を、指定した文字の3Dロゴに適用します。</p>
+
+        <div class="form-group">
+            <label>ロゴにする文字 (改行して複数行の入力も可能です):</label>
+            <textarea id="logo-text" class="tall-textarea" placeholder="例:&#10;超絶&#10;神業" oninput="generateTextPrompt()">神業</textarea>
+            
+            <label>文字の配置・向き:</label>
+            <select id="logo-direction" onchange="generateTextPrompt()">
+                <option value="横書きで配置">横書きで配置</option>
+                <option value="縦書きで配置">縦書きで配置</option>
+                <option value="縦書き・横書きを自由にミックスして配置">縦横自由配置 (ミックス)</option>
+            </select>
+
+            <label>フォントの種類・雰囲気:</label>
+            <select id="logo-font" onchange="generateTextPrompt()">
+                <option value="躍動感のある力強い習字・筆文字の雰囲気">習字・筆文字（力強く躍動感）</option>
+                <option value="太くて視認性の高いゴシック体の雰囲気">極太ゴシック（カチッとした印象）</option>
+                <option value="美しくてスタイリッシュな明朝体の雰囲気">明朝体（スタイリッシュで美しい）</option>
+                <option value="丸みを帯びたポップで可愛いフォントの雰囲気">ポップ体（丸みがあって可愛い）</option>
+                <option value="ストリート風のグラフィティアートの雰囲気">グラフィティ（ストリート風）</option>
+            </select>
+        </div>
+
+        <div class="controls">
+            <button class="btn-generate btn-gen-text" onclick="generateTextPrompt()">プロンプトを生成 👇</button>
+        </div>
+
+        <div class="output-area">
+            <textarea id="output-text" readonly placeholder="ここにプロンプトが生成されます..."></textarea>
+            <div style="text-align: center;">
+                <button class="copy-btn" onclick="copyToClipboard('output-text')">コピーする</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal-overlay" id="edit-modal">
+    <div class="modal-content">
+        <h3 id="modal-title" style="color: var(--primary-color);">エモート編集</h3>
+        
+        <label>セリフ (テキスト):</label>
+        <input type="text" id="modal-text" placeholder="セリフを入力">
+        
+        <div id="modal-color-settings" style="display:none; margin-top: 15px; background: #fff3e0; padding: 10px; border-radius: 5px; border: 1px dashed #ffb74d;">
+            <label style="color: #e65100;">文字色指定 (個別):</label>
+            <input type="text" id="modal-color" placeholder="例: 赤色、水色、白フチの黄色 など">
+        </div>
+
+        <label>演出プリセット:</label>
+        <select id="modal-preset" onchange="updateModalDesc()"></select>
+        
+        <label>演出イメージ詳細 (自由に編集可能):</label>
+        <textarea id="modal-desc" placeholder="演出の詳細を入力" style="height: 100px;"></textarea>
+        
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+            <button class="btn-save" onclick="saveModal()">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="help-modal">
+    <div class="modal-content">
+        <h3 id="help-title">使い方</h3>
+        <div id="help-content"></div>
+        <div class="modal-actions" style="justify-content: center; margin-top: 30px;">
+            <button class="btn-close" onclick="closeHelp()">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === 画面切り替え ===
+    function switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    // === コピー機能共通 ===
+    function copyToClipboard(elementId) {
+        const output = document.getElementById(elementId);
+        if (!output.value) {
+            alert("先にプロンプトを生成してください。");
+            return;
+        }
+        output.select();
+        document.execCommand("copy");
+        alert("クリップボードにコピーしました！画像と一緒にAIに送信してください。");
+    }
+
+    // === 使い方モーダル関連 ===
+    function openHelp(type) {
+        const title = document.getElementById('help-title');
+        const content = document.getElementById('help-content');
+        
+        if (type === 'line') {
+            title.textContent = 'LINEスタンプ風 使い方';
+            title.style.color = 'var(--primary-color)';
+            content.innerHTML = `
+                <ol class="help-list">
+                    <li><b>ベースとなる画像を用意する</b><br>スタンプ化したいキャラクター（女の子）の画像を1枚用意します。</li>
+                    <li><b>全体の設定を決める</b><br>スタンプの「個数」「画風（2D/3D）」「文字色のルール」を選びます。</li>
+                    <li><b>各スタンプの内容を編集する</b><br>一覧からエモートをタップし、セリフや表情などの演出を変更します。</li>
+                    <li><b>プロンプトを生成してコピーする</b><br>画面下のボタンを押して、生成された文章をコピーします。</li>
+                    <li><b>ChatGPTで画像生成！</b><br>コピーしたプロンプトと、1で用意した画像をセットにしてAI（DALL-E 3など）に送信します。</li>
+                </ol>
+            `;
+        } else if (type === 'text') {
+            title.textContent = 'テキストのみ (3Dロゴ) 使い方';
+            title.style.color = 'var(--secondary-color)';
+            content.innerHTML = `
+                <ol class="help-list">
+                    <li><b>質感のベースとなる画像を用意する</b><br>ロゴの材質（例: 宝石、ネオン、金属、炎、氷など）にしたい「物体」の画像を1枚用意します。</li>
+                    <li><b>ロゴにする文字を入力する</b><br>入力欄に文字を入れます。改行して複数行で指定することも可能です。</li>
+                    <li><b>配置とフォントを選ぶ</b><br>文字の向き（縦書き・横書き）や、フォントの雰囲気を選択します。</li>
+                    <li><b>プロンプトを生成してコピーする</b><br>画面下のボタンを押して、生成された文章をコピーします。</li>
+                    <li><b>ChatGPTで画像生成！</b><br>コピーしたプロンプトと、1で用意した画像のセットにしてAI（DALL-E 3など）に送信します。</li>
+                </ol>
+            `;
+        }
+        document.getElementById('help-modal').style.display = 'flex';
+    }
+
+    function closeHelp() {
+        document.getElementById('help-modal').style.display = 'none';
+    }
+
+    // ==========================================
+    // LINEスタンプ風 ツール関連スクリプト
+    // ==========================================
+    const presets = [
+        { label: "デフォルト(手入力/変更用)", value: "" },
+        { label: "【喜】満面の笑顔でバンザイ", value: "満面の笑顔で片手または両手を元気に上げている、きらきら感のある明るい雰囲気" },
+        { label: "【喜】優しく微笑む(感謝)", value: "優しく微笑みながら感謝、手を胸元に添える、やわらかく愛らしい表情" },
+        { label: "【愛】お疲れ様(ねぎらい)", value: "やさしくねぎらう表情、ふんわりした温かい雰囲気、ハートや柔らかい装飾あり" },
+        { label: "【愛】大好き(告白)", value: "恥ずかしそうで嬉しそうな告白、ハート多め、照れ感のある可愛い仕草" },
+        { label: "【怒】プンプン(可愛く怒る)", value: "頬を膨らませる、怒りマーク、怒っていても可愛いぷくっとした表情" },
+        { label: "【哀】ガーン(ショック)", value: "青ざめる、硬直する、ショック線つき、でも可愛さは保つ" },
+        { label: "【哀】わんわん泣く", value: "泣き喚いて取り乱している、涙たっぷり、わんわん泣く感じで感情を大きく表現" },
+        { label: "【動】いけー！(応援)", value: "応援ポーズ、拳を握る、元気でまっすぐな勢いが伝わる可愛い構図" },
+        { label: "【動】スマホをタップ", value: "両手または指でたくさん画面を押しているコミカルな動き、勢いと可愛さを両立" }
+    ];
+
+    const emoteData = [
+        { text: "にゃはは！", desc: "満面の笑顔で片手または両手を元気に上げている、きらきら感のある明るい雰囲気", color: "黄色" },
+        { text: "ガーン！", desc: "青ざめる、硬直する、ショック線つき、でも可愛さは保つ", color: "青色" },
+        { text: "ありがと！", desc: "優しく微笑みながら感謝、手を胸元に添える、やわらかく愛らしい表情", color: "オレンジ" },
+        { text: "お疲れ様♡", desc: "やさしくねぎらう表情、ふんわりした温かい雰囲気、ハートや柔らかい装飾あり", color: "ピンク" },
+        { text: "プンプン💢", desc: "頬を膨らませる、怒りマーク、怒っていても可愛いぷくっとした表情", color: "赤色" },
+        { text: "大好き♡", desc: "恥ずかしそうで嬉しそうな告白、ハート多め、照れ感のある可愛い仕草", color: "濃いピンク" },
+        { text: "いけー！", desc: "応援ポーズ、拳を握る、元気でまっすぐな勢いが伝わる可愛い構図", color: "緑色" },
+        { text: "いやぁ", desc: "泣き喚いて取り乱している、涙たっぷり、わんわん泣く感じで感情を大きく表現", color: "水色" },
+        { text: "タップ！", desc: "両手または指でたくさん画面を押しているコミカルな動き、勢いと可愛さを両立", color: "紫色" }
+    ];
+
+    let currentEditIndex = -1;
+
+    // 初期化
+    const presetSelect = document.getElementById('modal-preset');
+    presets.forEach(p => {
+        const option = document.createElement('option');
+        option.value = p.value; option.textContent = p.label;
+        presetSelect.appendChild(option);
+    });
+
+    // 個数変更時
+    function updateEmoteCount() {
+        renderGrid();
+        generateLinePrompt();
+    }
+
+    // 文字色モードのトグル
+    function toggleColorMode() {
+        const mode = document.querySelector('input[name="color-mode"]:checked').value;
+        if (mode === 'all') {
+            document.getElementById('global-color-settings').style.display = 'block';
+        } else {
+            document.getElementById('global-color-settings').style.display = 'none';
+        }
+        renderGrid();
+        generateLinePrompt();
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('emote-grid');
+        const mode = document.querySelector('input[name="color-mode"]:checked').value;
+        const count = parseInt(document.getElementById('emote-count').value);
+        
+        grid.innerHTML = '';
+        
+        for (let index = 0; index < count; index++) {
+            const data = emoteData[index];
+            const card = document.createElement('div');
+            card.className = 'emote-card';
+            card.onclick = () => openModal(index);
+            
+            // 個別設定モードで色が設定されている場合はバッジを表示
+            let badgeHtml = '';
+            if (mode === 'individual' && data.color.trim() !== '') {
+                badgeHtml = `<span class="color-badge" style="display:block;">色: ${data.color}</span>`;
+            }
+
+            card.innerHTML = `
+                ${badgeHtml}
+                <h3>エモート ${index + 1}</h3>
+                <p>「${data.text}」</p>
+            `;
+            grid.appendChild(card);
+        }
+    }
+
+    function openModal(index) {
+        currentEditIndex = index;
+        const data = emoteData[index];
+        const mode = document.querySelector('input[name="color-mode"]:checked').value;
+
+        document.getElementById('modal-title').textContent = `エモート ${index + 1} を編集`;
+        document.getElementById('modal-text').value = data.text;
+        document.getElementById('modal-desc').value = data.desc;
+        
+        // 個別カラー設定の表示切り替え
+        const colorSettings = document.getElementById('modal-color-settings');
+        if (mode === 'individual') {
+            colorSettings.style.display = 'block';
+            document.getElementById('modal-color').value = data.color || "";
+        } else {
+            colorSettings.style.display = 'none';
+        }
+        
+        const select = document.getElementById('modal-preset');
+        select.value = "";
+        for (let i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === data.desc && data.desc !== "") {
+                select.selectedIndex = i; break;
+            }
+        }
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('edit-modal').style.display = 'none';
+        currentEditIndex = -1;
+    }
+
+    function updateModalDesc() {
+        const select = document.getElementById('modal-preset');
+        if(select.value !== "") document.getElementById('modal-desc').value = select.value;
+    }
+
+    function saveModal() {
+        if (currentEditIndex !== -1) {
+            emoteData[currentEditIndex].text = document.getElementById('modal-text').value;
+            emoteData[currentEditIndex].desc = document.getElementById('modal-desc').value;
+            
+            const mode = document.querySelector('input[name="color-mode"]:checked').value;
+            if (mode === 'individual') {
+                emoteData[currentEditIndex].color = document.getElementById('modal-color').value;
+            }
+            
+            renderGrid();
+            generateLinePrompt();
+        }
+        closeModal();
+    }
+
+    function generateLinePrompt() {
+        const count = parseInt(document.getElementById('emote-count').value);
+        const styleText = document.getElementById('emote-style').value;
+        const mode = document.querySelector('input[name="color-mode"]:checked').value;
+        
+        // レイアウト指示の動的生成
+        let layoutText = "";
+        if (count === 1) layoutText = "1枚の独立した画像として、";
+        else if (count === 2) layoutText = "1行2列のグリッドで、";
+        else if (count === 3) layoutText = "1行3列のグリッドで、";
+        else if (count === 4) layoutText = "2行2列の均等なグリッドで、";
+        else if (count <= 6) layoutText = "2行3列の均等なグリッドで、";
+        else layoutText = "3行3列の均等なグリッドで、";
+
+        let colorInstruction = "";
+        if (mode === 'all') {
+            const globalColor = document.getElementById('global-color').value || "感情や演出に合わせたポップな色";
+            colorInstruction = `また、すべての文字色は【${globalColor}】で統一する。`;
+        }
+
+        let emoteConfigText = "";
+        for (let i = 0; i < count; i++) {
+            const data = emoteData[i];
+            let colorTag = "";
+            if (mode === 'individual' && data.color.trim() !== '') {
+                colorTag = ` 【文字色: ${data.color}】`;
+            }
+            emoteConfigText += `${i + 1}.「${data.text}」 — ${data.desc}${colorTag}\n`;
+        }
+
+        const prompt = `添付した参照画像の女の子をベースに、${layoutText}合計${count}個のLINEスタンプ風エモートを1枚にまとめて作成してください。
+
+【最重要】
+- 参照画像の女の子の雰囲気・顔立ち・服装・配色・全体の可愛さをできる限り忠実に反映する
+- ${count > 1 ? `${count}個すべて同じ女の子として統一する` : '参照画像の女の子と同一人物として描く'}
+- ${count > 1 ? '各マスの中で、' : '画像内で、'}キャラクターと文字が絶対に見切れないようにする
+- 文字、顔、髪、ポーズがフレーム外にはみ出さないようにする
+${count > 1 ? '- 1マスごとに独立したエモートとして見やすく整理する' : ''}
+
+【画風・文字指定】
+- キャラの質感（画風）: ${styleText}
+- かわいく親しみやすいアニメスタンプ調
+- **【超重要】日本語テキストは、キャラクターと同じくらい、あるいはそれ以上に非常に大きく、極太で、エモート内で最大限に目立つように配置する。**
+- **文字が占める面積比率を非常に高くし、遠くからでもはっきりと読めるようにする。**
+- 文字化けを起こさない、読みやすいフォントで表現する。${colorInstruction}
+
+【レイアウト指定】
+- 指定した個数（${count}個）と配置内容を正確に守ること。
+${count > 1 ? '- 指定されたグリッドレイアウトで整然と並べること。' : ''}
+
+【配置・内容・各エモートの演出イメージ】
+${emoteConfigText}`;
+        
+        document.getElementById('output-line').value = prompt;
+    }
+
+    // ==========================================
+    // テキストのみ（3Dロゴ） ツール関連スクリプト
+    // ==========================================
+    function generateTextPrompt() {
+        const rawText = document.getElementById('logo-text').value || "ロゴ";
+        const formattedText = rawText.split('\n').filter(line => line.trim() !== "").map(line => `「${line}」`).join('\n');
+        
+        const fontStyle = document.getElementById('logo-font').value;
+        const direction = document.getElementById('logo-direction').value;
+
+        const prompt = `添付した【物体】の画像の質感を維持したまま、以下の設定でキラキラしたリアルな3Dロゴを作成してください。
+
+【作成する文字】
+${formattedText}
+
+【配置・フォントの指定】
+- 文字の配置・向き: ${direction}
+- フォントの雰囲気: ${fontStyle}
+
+リアルな写真のように見える形で、シネマ4D、8K解像度で出力して。
+文字の形は必ず維持して、ロゴの線は太く大きく、
+画像の枠いっぱいになるようにロゴを出力して。
+背景は透過（または白などの無地背景）にして。
+また、ロゴは宙に浮いているような立体感を出して。
+1 : 1 の縮尺`;
+
+        document.getElementById('output-text').value = prompt;
+    }
+
+    // 初回実行
+    window.onload = () => {
+        renderGrid();
+        generateLinePrompt();
+        generateTextPrompt();
+    };
+</script>
+
+</body>
+</html>
