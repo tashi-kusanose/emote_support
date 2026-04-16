@@ -25,11 +25,51 @@
             max-width: 800px;
             margin: 0 auto;
         }
+        
+        /* トップヘッダー（タイトル＆まとめに戻るボタン） */
+        .main-header {
+            position: relative;
+            margin-bottom: 30px;
+        }
         h1.main-title {
             text-align: center;
             color: #333;
-            margin-bottom: 30px;
+            margin: 0;
             font-size: 2em;
+        }
+        .btn-return {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: #ffffff;
+            color: #333;
+            text-decoration: none;
+            border: 2px solid #ccc;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .btn-return:hover {
+            background-color: #f0f0f0;
+            border-color: #999;
+        }
+        /* スマホ用レイアウト調整 */
+        @media (max-width: 600px) {
+            .main-header {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+            .btn-return {
+                position: static;
+                transform: none;
+            }
         }
         
         /* 画面切り替え管理 */
@@ -321,7 +361,11 @@
 <body>
 
 <div class="container">
-    <h1 class="main-title">エモート作成用</h1>
+    
+    <div class="main-header">
+        <h1 class="main-title">エモート作成用</h1>
+        <a href="https://tashi-kusanose.github.io/stream_summary/" class="btn-return">まとめに戻る</a>
+    </div>
 
     <div id="home-screen" class="screen active">
         <div class="menu-buttons">
